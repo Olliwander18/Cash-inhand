@@ -33,19 +33,14 @@
 <div class="gate" id="screen-signin" hidden>
   <div class="mark" aria-hidden="true">$</div>
   <h1>Cash in hand</h1>
-  <p>Sign in with your email. We’ll send you a code.</p>
+  <p>Sign in with the email and password set up for this budget.</p>
   <form id="signin-form" novalidate>
-    <div><label class="cap" for="signin-email">Email</label><input id="signin-email" class="field" type="email" autocomplete="email" inputmode="email" placeholder="you@example.com"></div>
+    <div><label class="cap" for="signin-email">Email</label><input id="signin-email" class="field" type="email" autocomplete="username" inputmode="email" placeholder="you@example.com"></div>
+    <div><label class="cap" for="signin-password">Password</label><input id="signin-password" class="field" type="password" autocomplete="current-password"></div>
     <p id="signin-err" class="err" role="alert"></p>
-    <button type="submit" id="signin-btn" class="btn primary">Send code</button>
+    <button type="submit" id="signin-btn" class="btn primary">Sign in</button>
   </form>
-  <form id="code-form" novalidate hidden>
-    <p id="code-sent"></p>
-    <div><label class="cap" for="signin-code">Code from the email</label><input id="signin-code" class="field" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="10" placeholder="123456"></div>
-    <p id="code-err" class="err" role="alert"></p>
-    <button type="submit" id="code-btn" class="btn primary">Sign in</button>
-    <button type="button" id="code-back" class="linkbtn">Use a different email</button>
-  </form>
+  <p class="hint">Forgot your password? The person who set up the budget can give you a new one in Supabase.</p>
 </div>
 
 <!-- Signed in, but the email is not in the members list -->

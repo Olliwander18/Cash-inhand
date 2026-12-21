@@ -40,15 +40,8 @@
         cb(session && session.user && session.user.email ? session.user.email.toLowerCase() : null);
       });
     },
-    sendCode: async function (email) {
-      var res = await client.auth.signInWithOtp({
-        email: email,
-        options: { shouldCreateUser: true, emailRedirectTo: location.href.split('#')[0] },
-      });
-      if (res.error) fail(res.error);
-    },
-    verifyCode: async function (email, code) {
-      var res = await client.auth.verifyOtp({ email: email, token: code, type: 'email' });
+    signIn: async function (email, password) {
+      var res = await client.auth.signInWithPassword({ email: email, password: password });
       if (res.error) fail(res.error);
     },
     signOut: async function () {

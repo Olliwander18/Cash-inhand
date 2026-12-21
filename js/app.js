@@ -456,31 +456,22 @@
   window.__cashTest = { csvToRows: csvToRows, toCSV: toCSV, parseCents: parseCents, S: S };
 
   /* ---------- sign-in ---------- */
-  var pendingEmail = '';
   $('signin-form').addEventListener('submit', async function (e) {
     e.preventDefault();
-    var email = $('signin-email').value.trim().toLowerCase(), err = $('signin-err'); err.textContent = '';
+    var email = $('signin-email').value.trim().toLowerCase(), pw = $('signin-password').value, err = $('signin-err');
+    err.textContent = '';
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { err.textContent = 'Enter your email address, like you@example.com.'; return; }
-    var btn = $('signin-btn'); btn.disabled = true; btn.textContent = 'Sending…';
+    if (!pw) { err.textContent = 'Enter your password.'; $('signin-password').focus(); return; }
+    var btn = $('signin-btn'); btn.disabled = true; btn.textContent = 'Signing in…';
     try {
-      await Store.sendCode(email);
-      pendingEmail = email;
-      $('code-sent').textContent = 'We sent a code to ' + email + '. It can take a minute. Check spam if you don’t see it. Tapping the link in the email also signs you in.';
-      $('signin-form').hidden = true; $('code-form').hidden = false; $('signin-code').focus();
+      await Store.signIn(email, pw);
+      $('signin-password').value = '';
     } catch (x) {
-      err.textContent = x.status === 429 ? 'Too many tries. Wait a minute, then send the code again.' : 'Couldn’t send the code. Check the address and your connection.';
-    } finally { btn.disabled = false; btn.textContent = 'Send code'; }
+      err.textContent = x.status === 429 ? 'Too many tries. Wait a few minutes, then try again.'
+        : (x.status === 400 || x.status === 401) ? 'That email and password don’t match. Check them and try again.'
+        : 'Couldn’t sign in. Check your connection and try again.';
+    } finally { btn.disabled = false; btn.textContent = 'Sign in'; }
   });
-  $('code-form').addEventListener('submit', async function (e) {
-    e.preventDefault();
-    var code = $('signin-code').value.replace(/\s/g, ''), err = $('code-err'); err.textContent = '';
-    if (!/^\d{6,10}$/.test(code)) { err.textContent = 'Enter the code from the email. It’s 6 or more digits.'; return; }
-    var btn = $('code-btn'); btn.disabled = true;
-    try { await Store.verifyCode(pendingEmail, code); }
-    catch (x) { err.textContent = 'That code didn’t work or has expired. Check it, or go back and send a new one.'; }
-    finally { btn.disabled = false; }
-  });
-  $('code-back').addEventListener('click', function () { $('code-form').hidden = true; $('signin-form').hidden = false; $('signin-code').value = ''; });
   function clearDeviceData() {
     try { Object.keys(localStorage).forEach(function (k) { if (k.indexOf('cih:') === 0) localStorage.removeItem(k); }); } catch (e) { /* blocked */ }
     S.exp = []; S.budgets = new Map(); S.members = {}; S.loaded = false;
