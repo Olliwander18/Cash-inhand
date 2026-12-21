@@ -1,0 +1,12 @@
+# Keep personal data out of this public repo
+*.csv
+*.sql.gz
+*.dump
+backups/
+.env
+.env.*
+# Editor and OS files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

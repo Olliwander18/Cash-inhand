@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<!-- Only this site and your Supabase project are ever contacted. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob:; connect-src 'self' https://*.supabase.co wss://*.supabase.co; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cash in hand</title>
+<meta name="description" content="A shared monthly budget for two: set the month's money, log expenses by category, and see the cash left to spend.">
+<meta name="theme-color" content="#1B2A78">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+
+<!-- Shown while starting up -->
+<div class="gate" id="screen-loading">
+  <div class="mark" aria-hidden="true">$</div>
+  <p>Loading…</p>
+</div>
+
+<!-- config.js still has placeholder values -->
+<div class="gate" id="screen-setup" hidden>
+  <div class="mark" aria-hidden="true">$</div>
+  <h1>Almost there</h1>
+  <p>This copy of the app isn’t connected to a database yet. Put your Supabase project URL and anon key in <code>js/config.js</code>, then reload. The README has the steps.</p>
+</div>
+
+<!-- Signed out -->
+<div class="gate" id="screen-signin" hidden>
+  <div class="mark" aria-hidden="true">$</div>
+  <h1>Cash in hand</h1>
+  <p>Sign in with your email. We’ll send you a code.</p>
+  <form id="signin-form" novalidate>
+    <div><label class="cap" for="signin-email">Email</label><input id="signin-email" class="field" type="email" autocomplete="email" inputmode="email" placeholder="you@example.com"></div>
+    <p id="signin-err" class="err" role="alert"></p>
+    <button type="submit" id="signin-btn" class="btn primary">Send code</button>
+  </form>
+  <form id="code-form" novalidate hidden>
+    <p id="code-sent"></p>
+    <div><label class="cap" for="signin-code">Code from the email</label><input id="signin-code" class="field" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="10" placeholder="123456"></div>
+    <p id="code-err" class="err" role="alert"></p>
+    <button type="submit" id="code-btn" class="btn primary">Sign in</button>
+    <button type="button" id="code-back" class="linkbtn">Use a different email</button>
+  </form>
+</div>
+
+<!-- Signed in, but the email is not in the members list -->
+<div class="gate" id="screen-denied" hidden>
+  <div class="mark" aria-hidden="true">$</div>
+  <h1>This email isn’t on the list</h1>
+  <p id="denied-text">Only the people added to this budget can open it.</p>
+  <button type="button" id="denied-out" class="btn plain">Sign out</button>
+</div>
+
+<main class="wrap" id="screen-app" hidden>
+  <header class="top">
+    <div class="brand">Cash in hand</div>
+    <div class="months" role="group" aria-label="Month">
+      <button type="button" id="m-prev" aria-label="Previous month"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+      <output id="m-label" class="num">&nbsp;</output>
+      <button type="button" id="m-next" aria-label="Next month"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
+    </div>
+  </header>
+
+  <section class="hero" aria-label="Cash left to spend">
+    <div class="hero-top">
+      <span id="hero-label" class="hero-label">Left to spend</span>
+      <span id="hero-pill" class="pill" hidden><i></i><span></span></span>
+    </div>
+    <div id="hero-amount" class="hero-amount">…</div>
+    <div id="hero-bar" class="bar" hidden><div id="hero-fill"></div></div>
+    <div id="hero-foot" class="hero-foot" hidden><span id="hero-sub"></span><span id="hero-pace"></span></div>
+    <div id="hero-setup" class="hero-setup" hidden>
+      <p id="hero-setup-text">Enter how much money you have for this month. The number above will count down as you add expenses.</p>
+      <button type="button" id="hero-set" class="btn-hero solid">Set this month’s budget</button>
+    </div>
+    <p id="hero-note" class="hero-note" hidden></p>
+    <div class="hero-actions"><button type="button" id="hero-edit" class="btn-hero" hidden>Edit budget</button></div>
+  </section>
+
+  <section class="card" id="add-card" aria-labelledby="add-title">
+    <h2 id="add-title">Add an expense</h2>
+    <form id="add-form" novalidate style="display:grid;gap:14px">
+      <div>
+        <label class="cap" for="amount">Amount</label>
+        <div class="money-field"><span aria-hidden="true">$</span><input id="amount" type="text" inputmode="decimal" autocomplete="off" placeholder="0.00"></div>
+      </div>
+      <div>
+        <span class="cap" id="add-cat-cap" style="display:block;font-size:.82rem;font-weight:600;color:var(--muted);margin-bottom:6px">Category</span>
+        <div class="chips" id="add-chips" role="radiogroup" aria-labelledby="add-cat-cap"></div>
+      </div>
+      <div class="row2">
+        <div><label class="cap" for="note">Note</label><input id="note" class="field" type="text" maxlength="120" autocomplete="off" placeholder="Optional, like “Trader Joe’s”"></div>
+        <div><label class="cap" for="date">Date</label><input id="date" class="field" type="date"></div>
+      </div>
+      <p id="add-err" class="err" role="alert"></p>
+      <button type="submit" id="add-btn" class="btn primary">Add expense</button>
+    </form>
+  </section>
+
+  <section class="card" aria-labelledby="cat-title">
+    <div class="card-head"><h2 id="cat-title">Where it went</h2><span id="cat-total" class="num"></span></div>
+    <ul id="cats" class="cats"></ul>
+    <p id="cats-empty" class="empty" hidden>Nothing spent yet this month.</p>
+  </section>
+
+  <section class="card" aria-labelledby="list-title">
+    <div class="card-head"><h2 id="list-title">Expenses</h2><span id="list-count" class="num"></span></div>
+    <div id="list" style="display:grid;gap:10px"></div>
+    <p id="list-empty" class="empty" hidden>No expenses for this month. Add the first one above.</p>
+  </section>
+
+  <section class="card" aria-labelledby="ex-title">
+    <div class="card-head"><h2 id="ex-title">Export and import</h2><span>CSV, opens in Excel or Google Sheets</span></div>
+    <div class="ex-row">
+      <button type="button" class="btn plain" id="ex-month">Download this month</button>
+      <button type="button" class="btn plain" id="ex-all">Download all months</button>
+    </div>
+    <p class="hint">Or copy as CSV to paste somewhere:
+      <button type="button" class="linkbtn" id="ex-copy-month">this month</button> ·
+      <button type="button" class="linkbtn" id="ex-copy-all">all months</button></p>
+    <label class="btn plain file-btn" for="import-file">Import a CSV<input type="file" id="import-file" accept=".csv,text/csv"></label>
+    <p class="hint">Takes a file exported from this app or the earlier Claude version. Rows already imported are skipped. Budgets aren’t in the file, so set them again.</p>
+    <p id="ex-status" class="hint" role="status" aria-live="polite"></p>
+  </section>
+
+  <footer class="foot"><span id="who"></span><button type="button" class="linkbtn" id="sign-out">Sign out</button></footer>
+</main>
+
+<div class="sheet" id="sheet-budget" hidden>
+  <div class="sheet-card" role="dialog" aria-modal="true" aria-labelledby="sb-title">
+    <h2 id="sb-title">Budget</h2>
+    <div>
+      <label class="cap" for="budget-amount">Money available this month</label>
+      <div class="money-field"><span aria-hidden="true">$</span><input id="budget-amount" type="text" inputmode="decimal" autocomplete="off" placeholder="0.00"></div>
+    </div>
+    <p id="sb-hint" class="hint" hidden></p>
+    <p id="sb-err" class="err" role="alert"></p>
+    <div class="sheet-actions">
+      <button type="button" class="btn plain" id="sb-cancel">Cancel</button>
+      <button type="button" class="btn primary" id="sb-save">Save budget</button>
+    </div>
+  </div>
+</div>
+
+<div class="sheet" id="sheet-edit" hidden>
+  <div class="sheet-card" role="dialog" aria-modal="true" aria-labelledby="es-title">
+    <h2 id="es-title">Edit expense</h2>
+    <div>
+      <label class="cap" for="es-amount">Amount</label>
+      <div class="money-field"><span aria-hidden="true">$</span><input id="es-amount" type="text" inputmode="decimal" autocomplete="off" placeholder="0.00"></div>
+    </div>
+    <div>
+      <span class="cap" id="es-cat-cap" style="display:block;font-size:.82rem;font-weight:600;color:var(--muted);margin-bottom:6px">Category</span>
+      <div class="chips" id="es-chips" role="radiogroup" aria-labelledby="es-cat-cap"></div>
+    </div>
+    <div class="row2">
+      <div><label class="cap" for="es-note">Note</label><input id="es-note" class="field" type="text" maxlength="120" autocomplete="off"></div>
+      <div><label class="cap" for="es-date">Date</label><input id="es-date" class="field" type="date"></div>
+    </div>
+    <p id="es-err" class="err" role="alert"></p>
+    <div class="sheet-actions">
+      <button type="button" class="btn danger" id="es-delete">Delete</button>
+      <button type="button" class="btn plain" id="es-cancel">Cancel</button>
+      <button type="button" class="btn primary" id="es-save">Save changes</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+<script src="js/vendor/supabase-js-2.119.2.js"></script>
+<script src="js/config.js"></script>
+<script src="js/store.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
