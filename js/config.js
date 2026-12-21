@@ -6,6 +6,6 @@
 // let the emails in the `members` table read or write anything.
 // Never put the "service_role" / "secret" key here.
 window.CASH_CONFIG = {
-  supabaseUrl: 'https://YOUR-PROJECT-ID.supabase.co',
-  supabaseAnonKey: 'YOUR-ANON-OR-PUBLISHABLE-KEY',
+  supabaseUrl: 'https://nyejrgaysoohgdpexscy.supabase.co',
+  supabaseAnonKey: 'sb_publishable_iREWd8XAMp1ziMeDrlADZw_NI4dCi7H',
 };
