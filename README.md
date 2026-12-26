@@ -6,6 +6,7 @@ A shared monthly budget for two people. Set how much money you have at the start
 - Data is stored in your own [Supabase](https://supabase.com) project, on the free plan.
 - Email and password sign-in, with no email sending to set up. Only the emails you list can see or change anything.
 - Installs on Android and iPhone home screens as an app, and shows the last-loaded numbers when offline.
+- Every expense shows who added it, with the same name on both phones.
 - Exports and imports CSV files, including the export from the earlier Claude-hosted version.
 
 ## Files

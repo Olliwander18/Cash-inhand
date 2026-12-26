@@ -124,10 +124,22 @@
   function scheduleReload() { clearTimeout(reloadT); reloadT = setTimeout(loadData, 300); }
   function setMonth(m) { S.month = m; S.loaded = false; S.exp = []; render(); loadData(); }
 
-  function whoLabel(email) {
-    if (!email) return '';
-    if (email === S.me) return 'You';
-    return S.members[email] || email.split('@')[0];
+  // The name shown next to an expense. Everyone sees the same name for the same person,
+  // so names that only make sense to one reader ("You", "Partner") fall back to the email's first part.
+  function memberName(email, displayName) {
+    var n = String(displayName || '').trim();
+    return !n || /^(you|me|partner)$/i.test(n) ? email.split('@')[0] : n;
+  }
+  function whoLabel(email) { return email ? S.members[email] || memberName(email) : ''; }
+  // "(A) Added by Alex". The badge style depends on the member's place in the list, so it matches on every phone.
+  function addedBy(email) {
+    var name = whoLabel(email), box = el('span', 'by');
+    if (!name) return box;
+    var badge = el('span', 'av', Array.from(name)[0].toUpperCase());
+    badge.setAttribute('aria-hidden', 'true');
+    if (Object.keys(S.members).sort().indexOf(email) % 2 === 1) badge.classList.add('alt');
+    box.appendChild(badge); box.appendChild(el('span', null, 'Added by ' + name));
+    return box;
   }
 
   /* ---------- render ---------- */
@@ -224,8 +236,8 @@
         b.appendChild(el('span', 'dot'));
         var t = el('span', 't');
         t.appendChild(el('b', null, x.note || CAT[x.cat].name));
-        var who = whoLabel(x.by);
-        t.appendChild(el('small', null, CAT[x.cat].name + (who ? ' · ' + who : '')));
+        if (x.note) t.appendChild(el('small', null, CAT[x.cat].name)); // without a note the title already is the category
+        t.appendChild(addedBy(x.by));
         b.appendChild(t);
         b.appendChild(el('span', 'amt', money(x.amount)));
         b.addEventListener('click', function () { openEdit(x.id); });
@@ -300,6 +312,7 @@
     setCat('es', x.cat);
     $('es-err').textContent = '';
     $('es-delete').textContent = 'Delete';
+    $('es-by').textContent = ''; $('es-by').appendChild(addedBy(x.by));
     openSheet('sheet-edit', 'es-amount');
   }
   $('es-cancel').addEventListener('click', function () { closeSheet('sheet-edit'); });
@@ -497,7 +510,7 @@
       list = cached;
     }
     S.members = {};
-    list.forEach(function (m) { S.members[m.email] = m.display_name; });
+    list.forEach(function (m) { S.members[m.email] = memberName(m.email, m.display_name); });
     if (!S.members[email]) {
       $('denied-text').textContent = email + ' isn’t one of the people on this budget. Sign out and use the email that was added, or ask the person who set it up to add this one.';
       show('screen-denied'); return;

@@ -133,9 +133,10 @@ end $$;
 -- ---------------------------------------------------------------------------
 -- WHO CAN USE THE APP: replace the two example rows with your real emails
 -- and names, then run this part (it is part of the file, so Run does it).
+-- The name is shown to everyone next to each expense, so use a real first name, not "You".
 -- To remove someone later:  delete from public.members where email = 'their@email.com';
 -- ---------------------------------------------------------------------------
 insert into public.members (email, display_name) values
-  ('you@example.com',     'You'),
-  ('partner@example.com', 'Partner')
+  ('you@example.com',     'Alex'),
+  ('partner@example.com', 'Sam')
 on conflict (email) do update set display_name = excluded.display_name;

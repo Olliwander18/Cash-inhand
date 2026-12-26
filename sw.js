@@ -2,7 +2,7 @@
 // It caches only the app's own files, never your data:
 // budget numbers shown offline come from the copy app.js keeps in localStorage.
 // Files are fetched from the network first, so updates show up on the next open.
-var CACHE = 'cash-in-hand-v1';
+var CACHE = 'cash-in-hand-v2';
 var SHELL = [
   './',
   './index.html',
